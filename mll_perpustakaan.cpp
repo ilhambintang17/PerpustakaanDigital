@@ -1,32 +1,182 @@
 #include "mll_perpustakaan.h"
 
 void createListAnggota(ListAnggota &L) {
+    L.first = nullptr;
 }
 
 adrAnggota alokasiAnggota(InfoAnggota x) {
-    return nullptr;
+    adrAnggota P = new ElmAnggota;
+    P->info = x;
+    P->next = nullptr;
+    return P;
 }
 
 void insertFirstAnggota(ListAnggota &L, adrAnggota P) {
+    if (P != nullptr){
+        P->next = L.first;
+        L.first = P;
+    }
 }
 
 adrAnggota findAnggota(ListAnggota L, string idAnggota) {
-    return nullptr;
+    adrAnggota P = L.first;
+    adrAnggota hasil = nullptr;
+    bool ketemu = false;
+    while ( P!=nullptr && !ketemu){
+        if (P->info.idAnggota == idAnggota){
+            hasil = P;
+            ketemu = true;
+        }else{
+            P = P->next;
+        }
+    }
+    return hasil;
 }
 
 void deleteAnggota(ListAnggota &L, ListRelasi &LR, string idAnggota, adrAnggota &P) {
+    adrAnggota Q = L.first;
+    adrAnggota prev = nullptr; 
+    bool ketemu  = false;
+    P = nullptr;
+
+    while (Q != nullptr && !ketemu){
+        if (Q->info.idAnggota == idAnggota){
+        ketemu = true;
+        }else{
+            prev = Q;
+            Q = Q->next;
+        }
+    }
+    if (ketemu){
+        adrRelasi R = LR.first;
+        adrRelasi targetRelasi = nullptr;
+        bool adaRelasi = true;
+
+        while (adaRelasi){
+            R = LR.first;
+            targetRelasi = nullptr;
+            bool ketemuRelasi = false; 
+
+            while (R != nullptr && !ketemuRelasi){
+                if (R->toAnggota == Q){
+                    targetRelasi = R;
+                    ketemuRelasi = true;
+                }else{
+                    R = R->next;
+                }
+            }
+            if(ketemuRelasi){
+                deleteRelasi(LR, targetRelasi);
+            }else{
+                adaRelasi = false;
+            }
+        }
+        if (prev == nullptr){
+            L.first = Q->next;
+        }else{
+            prev->next = Q->next;
+        }    
+        Q->next = nullptr;
+        P = Q;
+    }
 }
 
 void printAllAnggota(ListAnggota L) {
+    adrAnggota P = L.first;
+
+    if (P == nullptr) {
+        cout << "Belum ada data anggota." << endl;
+    } else {
+        while (P != nullptr) {
+            cout << " ID: " << P->info.idAnggota
+                 << " Nama: " << P->info.nama
+                 << " Jenis: " << P->info.jenisAnggota << endl;
+            P = P->next;
+        }
+    }
 }
 
 void printAnggotaBesertaBuku(ListAnggota LA, ListRelasi LR) {
+    adrAnggota P = LA.first;
+
+    if (P == nullptr) {
+        cout << "Belum ada data anggota." << endl;
+    } else {
+        while (P != nullptr) {
+            cout << "Anggota: " << P->info.nama
+                 << " (" << P->info.idAnggota << ", " << P->info.jenisAnggota << ")" << endl;
+
+            adrRelasi R = LR.first;
+            bool adaPinjaman = false;
+
+            while (R != nullptr) {
+                if (R->toAnggota == P) {
+                    if (R->toBuku != nullptr) {
+                        cout << "  - " << R->toBuku->info.judul
+                             << " (" << R->toBuku->info.kodeBuku << ")" << endl;
+                    }
+                    adaPinjaman = true;
+                }
+                R = R->next;
+            }
+
+            if (!adaPinjaman) {
+                cout << "  - Tidak sedang meminjam buku." << endl;
+            }
+
+            P = P->next;
+        }
+    }
 }
 
 void showAnggotaTerlambat(ListAnggota LA, ListRelasi LR, int tglHariIni) {
+    adrAnggota P = LA.first;
+    bool adaTerlambat = false;
+
+    if (P == nullptr) {
+        cout << "Belum ada data anggota." << endl;
+    } else {
+        while (P != nullptr) {
+            adrRelasi R = LR.first;
+            bool headerSudahTampil = false;
+
+            while (R != nullptr) {
+                if (R->toAnggota == P && R->tglKembali < tglHariIni) {
+                    if (!headerSudahTampil) {
+                        cout << "Anggota terlambat: " << P->info.nama
+                             << " (" << P->info.idAnggota << ", " << P->info.jenisAnggota << ")" << endl;
+                        headerSudahTampil = true;
+                        adaTerlambat = true;
+                    }
+
+                    int hariTelat = tglHariIni - R->tglKembali;
+                    if (R->toBuku != nullptr) {
+                        cout << "  - " << R->toBuku->info.judul
+                             << " | Telat: " << hariTelat << " hari" << endl;
+                    }
+                }
+                R = R->next;
+            }
+            P = P->next;
+        }
+        if (!adaTerlambat) {
+            cout << "Tidak ada anggota yang terlambat mengembalikan buku." << endl;
+        }
+    }
 }
 
 void perpanjangPinjaman(ListRelasi &LR, string idAnggota, string kodeBuku) {
+adrRelasi R = findRelasi(LR, idAnggota, kodeBuku);
+
+    if (R == nullptr){
+        cout << "Data peminjaman tidak ditemukan." << endl;
+    }else if (R ->sudahDiperpanjang){
+        cout << "perpanjangan ditolak: Pinjaman sudah diperpanjang sebelumnya." << endl;
+    }else{
+        R->tglKembali += LAMA_PINJAM;
+        R->sudahDiperpanjang = true;
+        cout << "Perpanjangan pinjaman berhasil. Tanggal pengembalian baru: " << R->tglKembali << endl;
+    }
 }
 
 void createListBuku(ListBuku &L) {
